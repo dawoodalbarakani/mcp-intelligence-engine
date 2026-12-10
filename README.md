@@ -31,6 +31,13 @@ go run ./cmd/engine
 
 The current server starts with an empty in-memory registry. Provider transport discovery and persistent registration are not implemented yet.
 
+### External provider discovery
+- Connects to remote providers using the official MCP Go SDK Streamable HTTP client.
+- Calls only `tools/list`, follows bounded pagination, and never invokes discovered tools.
+- Applies request, event-size, tool-count, and page-count limits.
+- Uses HTTPS only, disables redirects and environment proxies, resolves DNS before dialing, rejects private/special-purpose IPs, and dials the validated IP directly to reduce DNS-rebinding and SSRF risk.
+- Preserves TLS hostname verification while pinning each socket to a validated DNS answer.
+
 ### External provider metadata boundary
 - Validates remote provider identities and HTTPS endpoint shape (no network connection is made by this package).
 - Normalizes discovered tool metadata and preserves the JSON input schema.
@@ -40,7 +47,8 @@ The current server starts with an empty in-memory registry. Provider transport d
 
 ## Not implemented yet
 
-- MCP client transport and live external provider discovery (stdio/Streamable HTTP), including authentication and SSRF-safe connection policy.
+- MCP provider authentication/OAuth and stdio provider process management.
+- Provider approval, persistence, scheduled refresh, and ingestion into the capability registry.
 - Registration of discovered tools in the capability registry and persistent storage.
 - Persistent SQLite/PostgreSQL repository adapters and migration runner.
 - Tenant-aware policy enforcement, approval workflows, simulation, execution, evidence, and verification.
