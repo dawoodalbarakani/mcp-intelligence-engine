@@ -2,6 +2,7 @@ package capability
 
 import (
 	"strings"
+	"sort"
 	"sync"
 )
 
@@ -34,6 +35,7 @@ func (r *Registry) List() []Capability {
 	for _, item := range r.items {
 		items = append(items, item)
 	}
+	sort.Slice(items, func(i, j int) bool { return items[i].Key() < items[j].Key() })
 	return items
 }
 
