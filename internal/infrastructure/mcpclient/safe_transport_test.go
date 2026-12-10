@@ -62,3 +62,11 @@ func TestSafeDialContextRejectsCarrierGradeNATAndDocumentationRanges(t *testing.
 		if err == nil { t.Errorf("expected reserved address %s to be rejected", address) }
 	}
 }
+
+func TestSafeDialContextRejectsIPv4MappedPrivateAddress(t *testing.T) {
+	_, err := safeDialContext(context.Background(), staticResolver{addresses: []net.IPAddr{{IP: net.ParseIP("::ffff:127.0.0.1")}}}, func(context.Context, string, string) (net.Conn, error) {
+		t.Fatal("dialer must not run for an IPv4-mapped loopback address")
+		return nil, nil
+	}, "tcp", "provider.example:443")
+	if err == nil { t.Fatal("expected IPv4-mapped loopback address to be rejected") }
+}
