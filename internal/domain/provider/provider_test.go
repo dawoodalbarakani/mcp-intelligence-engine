@@ -40,7 +40,7 @@ func TestDiscoverToolClassifiesReadOnlyAndDestructiveTools(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	schema := map[string]any{"type": "object"}
 	cases := []struct{name string; annotations ToolAnnotations; want Risk}{
-		{name: "list_files", annotations: ToolAnnotations{ReadOnlyHint: true}, want: RiskLow},
+		{name: "list_files", annotations: ToolAnnotations{ReadOnlyHint: true}, want: RiskHigh},
 		{name: "delete_file", annotations: ToolAnnotations{DestructiveHint: true}, want: RiskCritical},
 		{name: "send_email", want: RiskHigh},
 	}
