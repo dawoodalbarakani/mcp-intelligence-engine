@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -131,7 +132,9 @@ func safeDialContext(ctx context.Context, resolver dnsResolver, dial contextDial
 	host, port, err := net.SplitHostPort(address)
 	if err != nil { return nil, fmt.Errorf("invalid provider network address: %w", err) }
 	if strings.TrimSpace(host) == "" { return nil, errors.New("provider host is required") }
-	if _, err := strconv.Atoi(port); err != nil { return nil, errors.New("provider port must be numeric") }
+	portNumber, err := strconv.Atoi(port)
+	if err != nil || portNumber < 1 || portNumber > 65535 { return nil, errors.New("provider port must be between 1 and 65535") }
+	if network != "tcp" && network != "tcp4" && network != "tcp6" { return nil, errors.New("unsupported provider network") }
 
 	resolved, err := resolver.LookupIPAddr(ctx, host)
 	if err != nil { return nil, fmt.Errorf("resolve provider host: %w", err) }
@@ -151,8 +154,29 @@ func safeDialContext(ctx context.Context, resolver dnsResolver, dial contextDial
 	return nil, fmt.Errorf("connect to resolved provider address: %w", lastErr)
 }
 
+var blockedSpecialPurposePrefixes = func() []netip.Prefix {
+	ranges := []string{
+		"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24",
+		"192.88.99.0/24", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24",
+		"240.0.0.0/4", "2001:db8::/32", "2001::/23",
+	}
+	prefixes := make([]netip.Prefix, 0, len(ranges))
+	for _, value := range ranges {
+		prefix, err := netip.ParsePrefix(value)
+		if err == nil { prefixes = append(prefixes, prefix) }
+	}
+	return prefixes
+}()
+
 func isPublicAddress(ip net.IP) bool {
-	return ip != nil && ip.IsGlobalUnicast() && !ip.IsPrivate() &&
-		!ip.IsLoopback() && !ip.IsLinkLocalUnicast() &&
-		!ip.IsLinkLocalMulticast() && !ip.IsMulticast() && !ip.IsUnspecified()
+	if ip == nil || !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() ||
+		ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
+		return false
+	}
+	address, ok := netip.ParseAddr(ip.String())
+	if !ok { return false }
+	for _, prefix := range blockedSpecialPurposePrefixes {
+		if prefix.Contains(address) { return false }
+	}
+	return true
 }
