@@ -2,34 +2,51 @@
 
 A model-agnostic execution-intelligence layer for discovering MCP capabilities, planning goal-oriented workflows, enforcing approvals, executing safely, collecting evidence, and verifying outcomes.
 
-## Phase 2 foundation
+## Current implementation
 
-- Go modular-monolith skeleton.
-- Capability domain model with input validation and immutable name/version identity.
-- In-memory registry and application service boundary.
+### Foundation
+- Go modular-monolith structure.
+- Capability domain model with validated identity and immutable name/version keys.
+- In-memory capability registry with deterministic search and exact-version inspection.
 - Initial SQLite and PostgreSQL schema migrations.
-- TDD coverage for validation, duplicate-version rejection, multiple versions, and application persistence boundary.
+
+### MCP server slice
+- Uses the official [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk).
+- Runs over MCP stdio transport.
+- Exposes read-only tools:
+  - `capability.search`: case-insensitive search by capability name or description, bounded to 100 results.
+  - `capability.inspect`: inspect an exact name/version pair.
+- Discovery and inspection do not authorize execution.
+
+## Run
+
+Requires Go 1.25 or later.
+
+```sh
+go mod tidy
+go test -race ./...
+go vet ./...
+go run ./cmd/engine
+```
+
+The current server starts with an empty in-memory registry. Capability source discovery and persistent registration are not implemented yet.
 
 ## Not implemented yet
 
-- MCP server transports or external MCP provider discovery.
-- Persistent SQL repository adapters and migration runner.
-- Authentication, tenant-aware policy enforcement, approvals, execution, evidence, and verification.
+- Streamable HTTP transport and remote authentication.
+- External MCP provider discovery and capability ingestion.
+- Persistent SQLite/PostgreSQL repository adapters and migration runner.
+- Tenant-aware policy enforcement, approval workflows, simulation, execution, evidence, and verification.
+- Skill proposal and publishing.
 
 No simulated result is represented as a real execution or verification result.
-
-## Verify
-
-```sh
-go test ./...
-go test -race ./...
-go vet ./...
-```
 
 ## Architecture rules
 
 - Domain packages do not import infrastructure.
 - Application services depend on repository interfaces.
-- MCP handlers call application services, never SQL directly.
+- MCP handlers do not issue SQL directly.
 - Capability discovery does not grant execution permission.
 - Published capability versions are immutable; changes create a new version.
+- External tool output is untrusted input.
+- High-risk side effects require explicit approval bound to the exact operation and inputs.
