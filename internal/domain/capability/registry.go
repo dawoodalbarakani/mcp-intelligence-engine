@@ -1,8 +1,8 @@
 package capability
 
 import (
-	"strings"
 	"sort"
+	"strings"
 	"sync"
 )
 
