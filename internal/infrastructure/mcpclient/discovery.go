@@ -175,6 +175,7 @@ func isPublicAddress(ip net.IP) bool {
 	}
 	address, ok := netip.ParseAddr(ip.String())
 	if !ok { return false }
+	address = address.Unmap()
 	for _, prefix := range blockedSpecialPurposePrefixes {
 		if prefix.Contains(address) { return false }
 	}
