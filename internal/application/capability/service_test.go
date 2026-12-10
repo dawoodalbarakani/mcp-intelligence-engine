@@ -3,7 +3,7 @@ package capability
 import (
 	"context"
 	"testing"
-	domain "github.com/example/mcp-intelligence-engine/internal/domain/capability"
+	domain "github.com/dawoodalbarakani/mcp-intelligence-engine/internal/domain/capability"
 )
 
 type memoryRepository struct { items []domain.Capability }
