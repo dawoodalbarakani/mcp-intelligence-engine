@@ -1,3 +1,5 @@
-module github.com/example/mcp-intelligence-engine
+module github.com/dawoodalbarakani/mcp-intelligence-engine
 
-go 1.23
+go 1.25.0
+
+require github.com/modelcontextprotocol/go-sdk v1.7.0
