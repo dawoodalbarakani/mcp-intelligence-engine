@@ -50,3 +50,26 @@ func TestDiscoverToolClassifiesReadOnlyAndDestructiveTools(t *testing.T) {
 		if tool.Risk() != tc.want { t.Errorf("%s: got %s, want %s", tc.name, tool.Risk(), tc.want) }
 	}
 }
+
+func TestProviderRejectsInsecureOrCredentialBearingEndpoints(t *testing.T) {
+	for _, endpoint := range []string{
+		"http://mcp.example.com", "https://user:secret@mcp.example.com", "https://mcp.example.com/#fragment",
+	} {
+		if _, err := New(ProviderInput{Name: "provider", Endpoint: endpoint}); err == nil {
+			t.Errorf("expected endpoint %q to be rejected", endpoint)
+		}
+	}
+}
+
+func TestDiscoveredToolSchemaIsDefensivelyCopied(t *testing.T) {
+	provider, err := New(ProviderInput{Name: "docs", Endpoint: "https://mcp.example.com"})
+	if err != nil { t.Fatal(err) }
+	schema := map[string]any{"type": "object", "properties": map[string]any{"q": map[string]any{"type": "string"}}}
+	tool, err := DiscoverTool(provider, ToolInput{Name: "search", InputSchema: schema})
+	if err != nil { t.Fatal(err) }
+	schema["type"] = "string"
+	if tool.InputSchema()["type"] != "object" { t.Fatal("tool schema changed after caller mutated source map") }
+	copy := tool.InputSchema()
+	copy["type"] = "array"
+	if tool.InputSchema()["type"] != "object" { t.Fatal("tool schema accessor exposed internal state") }
+}
