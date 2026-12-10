@@ -29,12 +29,19 @@ go vet ./...
 go run ./cmd/engine
 ```
 
-The current server starts with an empty in-memory registry. Capability source discovery and persistent registration are not implemented yet.
+The current server starts with an empty in-memory registry. Provider transport discovery and persistent registration are not implemented yet.
+
+### External provider metadata boundary
+- Validates remote provider identities and HTTPS endpoint shape (no network connection is made by this package).
+- Normalizes discovered tool metadata and preserves the JSON input schema.
+- Treats provider descriptions, annotations, and schemas as untrusted data.
+- Assigns a conservative high-risk default; destructive hints can raise classification to critical, while read-only hints cannot lower risk.
+- Discovery metadata never grants execution permission.
 
 ## Not implemented yet
 
-- Streamable HTTP transport and remote authentication.
-- External MCP provider discovery and capability ingestion.
+- MCP client transport and live external provider discovery (stdio/Streamable HTTP), including authentication and SSRF-safe connection policy.
+- Registration of discovered tools in the capability registry and persistent storage.
 - Persistent SQLite/PostgreSQL repository adapters and migration runner.
 - Tenant-aware policy enforcement, approval workflows, simulation, execution, evidence, and verification.
 - Skill proposal and publishing.
