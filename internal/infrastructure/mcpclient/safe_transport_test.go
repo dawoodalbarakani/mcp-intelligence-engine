@@ -52,3 +52,13 @@ func TestSafeDialContextRejectsMissingDNSAnswers(t *testing.T) {
 	}, "tcp", "provider.example:443")
 	if err == nil { t.Fatal("expected empty DNS response to be rejected") }
 }
+
+func TestSafeDialContextRejectsCarrierGradeNATAndDocumentationRanges(t *testing.T) {
+	for _, address := range []string{"100.64.0.1", "192.0.2.10", "198.51.100.20", "203.0.113.7"} {
+		_, err := safeDialContext(context.Background(), staticResolver{addresses: []net.IPAddr{{IP: net.ParseIP(address)}}}, func(context.Context, string, string) (net.Conn, error) {
+			t.Fatalf("dialer must not run for reserved address %s", address)
+			return nil, nil
+		}, "tcp", "provider.example:443")
+		if err == nil { t.Errorf("expected reserved address %s to be rejected", address) }
+	}
+}
